@@ -59,6 +59,44 @@ export function mailedLinkCount(logPath: string, to: string, pathPrefix: string)
   return linksMailedTo(logPath, to, pathPrefix).length;
 }
 
+/** The subject of every email sent to `to`, oldest first. */
+function subjectsMailedTo(logPath: string, to: string): string[] {
+  const subjects: string[] = [];
+  for (const line of readFileSync(logPath, "utf8").split(/\r?\n/)) {
+    const header = line.match(/\[email:dev\] to=(\S+) subject="(.*)" id=/);
+    if (header?.[1] === to && header[2] !== undefined) subjects.push(header[2]);
+  }
+  return subjects;
+}
+
+/** How many emails sent to `to` so far have a subject starting with `subjectPrefix`. */
+export function mailCount(logPath: string, to: string, subjectPrefix: string): number {
+  return subjectsMailedTo(logPath, to).filter((subject) => subject.startsWith(subjectPrefix))
+    .length;
+}
+
+/**
+ * Waits for the `count`th such email, since mail goes out after the response,
+ * and fails as soon as there are more than `count`: one too many is as wrong
+ * as one too few.
+ */
+export async function waitForMailCount(
+  logPath: string,
+  to: string,
+  subjectPrefix: string,
+  count: number,
+): Promise<void> {
+  const deadline = Date.now() + 15_000;
+  let seen = 0;
+  while (Date.now() < deadline) {
+    seen = mailCount(logPath, to, subjectPrefix);
+    if (seen > count) break;
+    if (seen === count) return;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  throw new Error(`Expected ${count} "${subjectPrefix}…" emails to ${to}, saw ${seen}`);
+}
+
 /** "2026-12-05T21:00" for a datetime-local field, `days` from now at `hour`, local time. */
 export function localDateTime(days: number, hour: number): string {
   const day = new Date(Date.now() + days * 86_400_000);

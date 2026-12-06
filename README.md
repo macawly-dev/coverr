@@ -224,7 +224,7 @@ npx wrangler d1 execute coverr-db --local --command "UPDATE events SET starts_at
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Biome lint and format check; `lint:fix` applies fixes, `fmt` formats |
 | `npm test` | Vitest, once; `test:watch` keeps it running |
-| `npm run e2e` | A real browser walks one whole night through a private local Coverr: signup, setup, a sale, the door online and offline, a refund, a second band kept out, an operator suspension. About 20 seconds; needs Chrome installed. Run it before every deploy |
+| `npm run e2e` | A real browser walks one whole night through a private local Coverr: signup, setup, a sale, the door online and offline, a refund, the band alerted about each reused receipt, a second band kept out, an operator suspension. About 30 seconds; needs Chrome installed. Run it before every deploy |
 | `npm run db:generate` | Generates a SQL migration from changes to `src/db/schema.ts` |
 | `npm run db:migrate:local` | Applies pending migrations to the local database |
 | `npm run db:seed:local` | Loads `seed/seed.sql` into the local database |

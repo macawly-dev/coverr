@@ -1,12 +1,20 @@
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { launchBrowser, localDateTime, mailedLinkCount, nextMailedLink } from "./helpers";
+import {
+  launchBrowser,
+  localDateTime,
+  mailCount,
+  mailedLinkCount,
+  nextMailedLink,
+  waitForMailCount,
+} from "./helpers";
 
 /**
  * One whole night, through the real pages of a local Coverr: a band signs up
  * and sets up, publishes an event, a fan buys two tickets with a receipt, the
  * door lets one in online and one offline, the fan asks for a refund and the
- * band gives it in two parts, the same person starts a second band and moves
+ * band gives it in two parts, two more fans reuse that receipt and the band is
+ * alerted about each, the same person starts a second band and moves
  * between them, another band cannot see the first and moves to a new email only
  * once that address confirms, and the operator suspends the first band — which
  * follows the person.
@@ -69,6 +77,32 @@ async function signUpBand(page: Page, band: { name: string; email: string }) {
   await page.waitForURL("**/admin");
   return link;
 }
+
+/**
+ * A fan buys one ticket per name on the event's page, paying into BAC with
+ * RECEIPT, and must land on their QR codes at once whatever the receipt turns
+ * out to be.
+ */
+async function buyTickets(payer: { name: string; email: string }, attendees: string[]) {
+  const { context, page } = await newPerson();
+  await page.goto(`/e/${eventSlug}`);
+  await page.getByText("Preventa · L100").first().waitFor();
+  for (let added = 1; added < attendees.length; added++) await page.click("#plus");
+  await page.check('input[name="bank"][value="BAC"]', { force: true });
+  await page.setInputFiles("#proof", RECEIPT);
+  await page.fill("#payer_name", payer.name);
+  await page.fill("#payer_email", payer.email);
+  for (const [index, name] of attendees.entries()) {
+    await page.fill(`#attendee_name_${index + 1}`, name);
+  }
+  await page.check('input[name="consent"]');
+  await page.click("#submitBtn");
+  await page.getByText("¡Listo, ya estás adentro!").waitFor();
+  await context.close();
+}
+
+/** The subject every flagged-purchase alert to a band starts with (views/email.ts). */
+const FLAG_ALERT = "Revisar ";
 
 /** The name in the panel's top bar: which band the session is in. */
 const bandInTopBar = (page: Page) => page.locator("nav.band .brand").textContent();
@@ -155,20 +189,10 @@ describe("a night with Coverr", () => {
   });
 
   it("sells two tickets to a fan who uploads a receipt, and shows the QR at once", async () => {
-    const { context, page } = await newPerson();
-    await page.goto(`/e/${eventSlug}`);
-    await page.getByText("Preventa · L100").first().waitFor();
-    await page.click("#plus");
-    await page.check('input[name="bank"][value="BAC"]', { force: true });
-    await page.setInputFiles("#proof", RECEIPT);
-    await page.fill("#payer_name", "Ana Prueba");
-    await page.fill("#payer_email", "ana-e2e@ejemplo.com");
-    await page.fill("#attendee_name_1", "Ana Prueba");
-    await page.fill("#attendee_name_2", "Beto Prueba");
-    await page.check('input[name="consent"]');
-    await page.click("#submitBtn");
-    await page.getByText("¡Listo, ya estás adentro!").waitFor();
-    await context.close();
+    await buyTickets({ name: "Ana Prueba", email: "ana-e2e@ejemplo.com" }, [
+      "Ana Prueba",
+      "Beto Prueba",
+    ]);
 
     await bandA.goto(`/admin/e/${eventSlug}/ordenes`);
     await bandA.getByText("Ana Prueba").first().waitFor();
@@ -262,6 +286,19 @@ describe("a night with Coverr", () => {
     await bandA.getByText("reembolsada").first().waitFor();
     await bandA.goto("/admin/banda/borrar");
     await bandA.getByText("Para confirmar, escribí el nombre de la banda").waitFor();
+  });
+
+  // The run has no vision key, so the one critical flag it can raise is the
+  // repeated file, which needs no reading. Each order that reuses a receipt is
+  // its own alert; a receipt nobody has read yet is never one.
+  it("emails the band about each order that reuses a receipt, and about no other", async () => {
+    expect(mailCount(logPath, BAND_A.email, FLAG_ALERT)).toBe(0);
+
+    await buyTickets({ name: "Carla Prueba", email: "carla-e2e@ejemplo.com" }, ["Carla Prueba"]);
+    await waitForMailCount(logPath, BAND_A.email, FLAG_ALERT, 1);
+
+    await buyTickets({ name: "Dani Prueba", email: "dani-e2e@ejemplo.com" }, ["Dani Prueba"]);
+    await waitForMailCount(logPath, BAND_A.email, FLAG_ALERT, 2);
   });
 
   it("lets the same person start a second band and move between the two", async () => {
