@@ -146,6 +146,12 @@ was one band. Built on 2026-11-04; the rules live in `src/lib/band-identity.ts`.
 switching is checked against; the operator's band page lists the other bands run from the same
 email.
 
+## After the night
+
+| # | Feature | Acceptance criteria (testable) | Status |
+|---|---|---|---|
+| F28 | Morning-after email | At 10:00 Honduras time on the morning after a show (the first 10:00 at least six hours after its start), the band's contact address gets one email per event: "¡Felicidades por tu evento!", the paid tickets (sold, less comps and refunded tickets; no-shows count) and a **Ver el cierre** button to the event's Dinero tab. The price of the report is named only while opening it would charge one (billing on, not yet unlocked, nothing waived); attendance itself is never presented as gated. Not sent for drafts, banned bands, a night with no paid tickets, or a show whose 10:00 passed more than a day ago. A failed send is retried on the next hourly run (migration 0016) | built 2026-12-06 |
+
 ## Printouts for the night
 
 Bands still print for every show: a list of who bought, something at the entrance telling

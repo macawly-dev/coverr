@@ -524,6 +524,59 @@ export function flagAlertEmailSubject(i: FlagAlertInput): string {
   return `Revisar ${i.order.shortCode} — ${i.event.name}`;
 }
 
+type WrapUpEmailInput = {
+  event: { name: string; slug: string };
+  /** Tickets sold, less comps and refunded tickets. A no-show paid, so counts. */
+  paidTickets: number;
+  /** What the closing report costs to open, in centavos; null when it costs nothing. */
+  reportPrice: number | null;
+  origin: string;
+};
+
+const wrapUpUrl = (i: WrapUpEmailInput) => `${i.origin}/admin/e/${i.event.slug}/dinero`;
+
+const wrapUpPriceLine = (i: WrapUpEmailInput) =>
+  i.reportPrice === null
+    ? ""
+    : ` El reporte de cierre de esta noche cuesta ${formatLpsShort(i.reportPrice)}.`;
+
+/**
+ * The morning after a show: how many paid, and the way to the closing report.
+ *
+ * Attendance, the dashboard and the band's history are free every time; only
+ * the closing report is ever charged for. So the count is given outright, the
+ * button opens the report, and a price is named only while one would be
+ * charged for it (billing on, not yet unlocked, nothing waived).
+ */
+export function wrapUpEmailHtml(i: WrapUpEmailInput): string {
+  return `<!doctype html><html lang="es"><body style="margin:0;background:${CREAM};padding:26px 14px;font-family:${SANS}">
+<table role="presentation" width="100%"><tr><td align="center"><table role="presentation" width="100%" style="max-width:460px;text-align:left">
+<tr><td style="${HEADING};padding-bottom:16px">¡Felicidades por tu evento!</td></tr>
+<tr><td style="padding-bottom:18px"><table role="presentation" width="100%"><tr><td style="${CARD};padding:18px 20px">
+<div style="${FINE_PRINT}">Boletos pagados en ${escapeHtml(i.event.name)}</div>
+<div style="font:900 44px/1.1 ${SANS};color:${INK};padding-top:4px">${i.paidTickets}</div>
+</td></tr></table></td></tr>
+<tr><td style="${BODY_TEXT};padding-bottom:16px">Para ver el cierre — los costos y lo que le toca a cada integrante — hacé clic en este botón.${escapeHtml(wrapUpPriceLine(i))}</td></tr>
+<tr><td><a href="${wrapUpUrl(i)}" style="${BUTTON}">Ver el cierre</a></td></tr>
+<tr><td style="${FINE_PRINT};padding-top:26px">No se cuentan las cortesías ni los boletos reembolsados.</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+export function wrapUpEmailText(i: WrapUpEmailInput): string {
+  return `¡Felicidades por tu evento!
+
+Boletos pagados en ${i.event.name}: ${i.paidTickets}
+
+Para ver el cierre — los costos y lo que le toca a cada integrante — entrá aquí:
+${wrapUpUrl(i)}
+${i.reportPrice === null ? "" : `\n${wrapUpPriceLine(i).trim()}\n`}
+No se cuentan las cortesías ni los boletos reembolsados.`;
+}
+
+export function wrapUpEmailSubject(i: WrapUpEmailInput): string {
+  return `¡Felicidades por ${i.event.name}!`;
+}
+
 type RefundAlertInput = {
   event: { name: string; slug: string };
   order: {

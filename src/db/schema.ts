@@ -144,6 +144,12 @@ export const events = sqliteTable(
      * band writes one.
      */
     setlist: text("setlist"),
+    /**
+     * When the morning-after email went to the band (jobs/send-wrap-ups.ts).
+     * Set before sending and cleared if the send fails, so each event's is
+     * sent once and a failure is retried on the next run.
+     */
+    wrapUpEmailSentAt: text("wrap_up_email_sent_at"),
     createdAt: text("created_at").notNull(),
   },
   (t) => [

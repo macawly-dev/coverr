@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `wrap_up_email_sent_at` text;

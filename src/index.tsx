@@ -9,6 +9,7 @@ import { purgeExpiredProofs } from "./jobs/purge-proofs";
 import { purgeSpentSignInLinks } from "./jobs/purge-sign-in-links";
 import { reportError } from "./jobs/report-error";
 import { retryUnreadProofs } from "./jobs/retry-proof-reads";
+import { sendWrapUps } from "./jobs/send-wrap-ups";
 import { sweepExpiredProofFiles } from "./jobs/sweep-proof-files";
 import { isCanonicalHost } from "./lib/crawl";
 import { hostRedirectTarget } from "./lib/host-redirect";
@@ -210,7 +211,8 @@ const HOURLY_CRON = "17 * * * *";
 
 /**
  * The worker has two entry points: `fetch` for requests, and `scheduled` for
- * the cron jobs — the nightly sweeps and the hourly retry of unread proofs.
+ * the cron jobs — the nightly sweeps, and every hour the retry of unread
+ * proofs and the bands' morning-after emails.
  * Keeping `app` as the fetch handler means every route and the 404/500 pages
  * above are unchanged.
  */
@@ -228,6 +230,7 @@ export default {
 
     if (controller.cron === HOURLY_CRON) {
       sweep("retry-proof-reads", retryUnreadProofs(env));
+      sweep("send-wrap-ups", sendWrapUps(env));
       return;
     }
 

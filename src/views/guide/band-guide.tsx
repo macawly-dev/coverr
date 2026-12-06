@@ -389,6 +389,10 @@ export const BandGuidePage: FC<{ origin: string; billingEnabled: boolean }> = ({
         ya pasó. La preventa, los QR, la puerta, el efectivo, el resumen en vivo y tu historial son
         gratis, siempre.
       </p>
+      <p>
+        La mañana después de cada toque, a las 10:00, te llega un correo{" "}
+        <b>"¡Felicidades por …!"</b> con los boletos pagados y un botón para ver el cierre.
+      </p>
       <ul class="rows">
         <li>
           <strong>Tu primer evento</strong>

@@ -250,7 +250,7 @@ src/
     queries/       every database read and write
   jobs/            work that runs after the response has gone: reading a receipt,
                    sending tickets, notifying flags, reporting errors, purging
-                   expired proofs and old error rows
+                   expired proofs and old error rows, the morning-after email
   routes/
     public/        buyer-facing flows: event page, purchase, confirmation,
                    recovery, refunds, sign-up, legal pages, health, robots,
@@ -365,7 +365,9 @@ Secrets, set in production with `npx wrangler secret put <NAME>`:
 A cron trigger runs every day at 03:00 UTC: it deletes fee screenshots 90 days after the payment
 unless it is still in question, and it deletes payment proofs 30 days after their
 event and error-log rows after 90 days. A second one runs every hour at :17 and reads again the
-payment proofs whose read failed or never ran, for events that have not yet passed.
+payment proofs whose read failed or never ran, for events that have not yet passed. The same
+hourly run sends each band its morning-after email (`jobs/send-wrap-ups.ts`): at 10:00 Honduras
+time the day after a show, the paid tickets and a button to the closing report, once per event.
 
 ### Switches you can flip without deploying
 
